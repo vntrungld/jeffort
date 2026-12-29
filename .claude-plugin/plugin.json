@@ -58,7 +58,7 @@
     "cache_safe_only": {
       "type": "boolean",
       "title": "Only route cache-safe models",
-      "description": "Used when confirm_cache_loss is off. On: change effort only on Fable 5.1 and later, Opus 5.5, Sonnet 5.5 and Haiku 5.5, where an effort change keeps the prompt cache. Off: change it everywhere without asking.",
+      "description": "Used when confirm_cache_loss is off. On: change effort only on Fable 5.1 and later, Opus 5.5 and later, Sonnet 5.5 and later, and Haiku 5.5, where an effort change keeps the prompt cache. Off: change it everywhere without asking.",
       "default": true
     },
     "cache_guard": {

@@ -1,8 +1,9 @@
 // Watches whether changing effort between requests costs the prompt cache. On Fable 5.1 and
-// later, Opus 5.5, Sonnet 5.5 and Haiku 5.5 with an API key or a Claude subscription it should not; on other
-// models, providers or gateways each change re-reads the whole conversation. The guard turns
-// that suspicion into evidence from the API's own usage numbers and pauses routing when the
-// evidence shows up, instead of trusting a model-name allowlist alone.
+// later, Opus 5.5 and later, Sonnet 5.5 and later, and Haiku 5.5 with an API key or a Claude
+// subscription it should not; on other models, providers or gateways each change re-reads the
+// whole conversation. The guard turns that suspicion into evidence from the API's own usage
+// numbers and pauses routing when the evidence shows up, instead of trusting a model-name
+// allowlist alone.
 
 export type StepRecord = {
   at: number; // ms since epoch, when the response finished
@@ -119,10 +120,27 @@ export function formatTokens(tokens: number): string {
 }
 
 // Models whose per-request effort change keeps the cache, per the Claude Code prompt-caching
-// docs: "Fable 5.1 and later, Opus 5.5, Sonnet 5.5, and Haiku 5.5". Provider-prefixed ids (Bedrock, Vertex) still match here; the guard above
-// is what catches those, since the docs say the cache is not kept there.
-const CACHE_SAFE_MODEL = /claude-(?:opus-5-5|sonnet-5-5|haiku-5-5|fable-5-[1-9])\b/i;
+// docs: "Fable 5.1 and later, Opus 5.5 and later, Sonnet 5.5 and later, and Haiku 5.5".
+// Provider-prefixed ids (Bedrock, Vertex) match here too; the guard above is what catches a
+// setup that loses the cache anyway.
+const CACHE_SAFE_FROM: Record<string, [major: number, minor: number]> = {
+  fable: [5, 1],
+  opus: [5, 5],
+  sonnet: [5, 5],
+};
+
+// The minor version is at most two digits, so a date suffix (`claude-opus-5-20260101`) is
+// not read as one.
+const MODEL_VERSION = /claude-(fable|opus|sonnet|haiku)-(\d{1,2})(?:-(\d{1,2})(?!\d))?/i;
 
 export function isCacheSafeModel(model: string): boolean {
-  return CACHE_SAFE_MODEL.test(model);
+  const match = MODEL_VERSION.exec(model);
+  if (!match) return false;
+  const family = match[1]!.toLowerCase();
+  const major = Number(match[2]);
+  const minor = Number(match[3] ?? 0);
+  // The docs name Haiku 5.5 alone, without "and later".
+  if (family === "haiku") return major === 5 && minor === 5;
+  const [fromMajor, fromMinor] = CACHE_SAFE_FROM[family]!;
+  return major > fromMajor || (major === fromMajor && minor >= fromMinor);
 }

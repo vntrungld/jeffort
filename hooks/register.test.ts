@@ -225,6 +225,14 @@ describe("confirming a cache loss", () => {
     expect(w.logs.some((l) => l.includes("prompt cache missed"))).toBe(false);
   });
 
+  test("does not ask on a later cache-safe release", { options: ON }, async ($, on) => {
+    const w = world(on, [{ score: 2.1 }]);
+    await drain($.turn.step({ turnId: "t0", index: 0, model: "claude-opus-5-6", effort: "medium", messageCount: 3 }));
+    await prompt($, "fix the race in the session store", { turnId: "t1", model: "claude-opus-5-6" });
+    expect(w.asked.length).toBe(0);
+    expect(w.steps[1]?.effort).toBe("high");
+  });
+
   test("Keep leaves the turn at the session level", { options: ON }, async ($, on) => {
     const w = world(on, [{ score: 2.1 }], ["Keep"]);
     await warmUp($);
